@@ -26,6 +26,10 @@ import { PomodoroBadge } from "./components/PomodoroBadge";
 import { usePomodoro } from "./hooks/usePomodoro";
 import { readPomoSettings } from "./hooks/usePomodoroSettings";
 import { useReminderAlarm } from "./hooks/useReminders";
+import { useAlarmClock } from "./hooks/useAlarms";
+import { AlarmCard } from "./components/AlarmCard";
+import { beep } from "./beep";
+import type { Alarm } from "./alarms";
 
 const PANEL_W = 236; // width of the small pet menu
 
@@ -177,6 +181,57 @@ export default function App() {
     if (!S.current.open && !dancing.current) playEmote("wiggle");
     else core.setPose("happy");
   });
+
+  // Alarms: rings (sound + shaking pet + card) until you snooze or dismiss; gives up after 60 s.
+  const [ringing, setRinging] = useState<Alarm | null>(null);
+  const beepTimer = useRef<number>();
+  const ringEnd = useRef<number>();
+  const snoozeTimer = useRef<number>();
+
+  const stopRing = (msg = "") => {
+    window.clearInterval(beepTimer.current);
+    window.clearTimeout(ringEnd.current);
+    setRinging(null);
+    core.hovering.current = false; // the card unmounts under the cursor, so mouseleave never fires
+    window.api.clickThrough(true);
+    core.busy.current = false;
+    core.setPose("neutral");
+    speech.showBubble(msg, 4000, true);
+  };
+
+  const ring = async (a: Alarm) => {
+    window.clearTimeout(snoozeTimer.current);
+    try {
+      new Notification("Alarm", { body: a.label || a.time });
+    } catch {
+      /* ignore */
+    }
+    if (!(await window.api.petVisible())) {
+      window.api.showPet(); // hidden or auto-hidden by a fullscreen app: bring it back first
+      await new Promise((r) => window.setTimeout(r, 1300));
+    }
+    stopDance();
+    freezePet();
+    setRinging(a);
+    core.setPose("shocked");
+    speech.showBubble(`⏰ ${a.label || "Wake up!"}`, 65000, true);
+    window.clearInterval(beepTimer.current);
+    beep();
+    beepTimer.current = window.setInterval(beep, 1500);
+    window.clearTimeout(ringEnd.current);
+    ringEnd.current = window.setTimeout(
+      () => stopRing("Alarm stopped."),
+      60000,
+    );
+  };
+
+  const snoozeAlarm = () => {
+    const a = ringing;
+    stopRing("Snoozed for 5 minutes.");
+    if (a) snoozeTimer.current = window.setTimeout(() => ring(a), 5 * 60000);
+  };
+
+  useAlarmClock(ring);
 
   const homePos = useRef<{ x: number; y: number } | null>(null);
 
@@ -462,6 +517,14 @@ export default function App() {
           onDown={zone.onDown}
           onMove={zone.onMove}
           onUp={zone.onUp}
+        />
+      )}
+      {ringing && (
+        <AlarmCard
+          alarm={ringing}
+          hover={hover}
+          onSnooze={snoozeAlarm}
+          onDismiss={() => stopRing("Alarm off.")}
         />
       )}
     </>
