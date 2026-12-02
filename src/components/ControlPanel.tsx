@@ -35,6 +35,8 @@ import type { PomoSettings } from "../hooks/usePomodoroSettings";
 import type { PomoAction, PomoState } from "../types";
 import { useReminders } from "../hooks/useReminders";
 import type { Repeat } from "../reminders";
+import { useAlarms } from "../hooks/useAlarms";
+import { DAY_ORDER, EVERY_DAY, WEEKDAYS, fmtDays } from "../alarms";
 
 type Zone = ReturnType<typeof useZone>;
 type Dance = ReturnType<typeof useDanceSettings>;
@@ -1060,6 +1062,100 @@ function PomodoroTab({ p }: { p: PomoApi }) {
   );
 }
 
+function AlarmsTab() {
+  const { list, add, toggle, remove } = useAlarms();
+  const [time, setTime] = useState("07:00");
+  const [label, setLabel] = useState("");
+  const [days, setDays] = useState<number[]>(WEEKDAYS);
+  const toggleDay = (d: number) =>
+    setDays((cur) =>
+      cur.includes(d) ? cur.filter((x) => x !== d) : [...cur, d],
+    );
+  const valid = /^\d{2}:\d{2}$/.test(time);
+  return (
+    <>
+      <Section
+        title="New alarm"
+        hint="Rings with a sound until you snooze or dismiss it, even if the pet is hidden. With no days picked it rings once, at the next time the clock hits it."
+      >
+        <input
+          className="cpInput"
+          type="time"
+          value={time}
+          onChange={(e) => setTime(e.target.value)}
+        />
+        <input
+          className="cpInput"
+          value={label}
+          maxLength={60}
+          placeholder="Label (optional)"
+          onChange={(e) => setLabel(e.target.value)}
+        />
+        <div className="zoneRow">
+          {DAY_ORDER.map(([d, name]) => (
+            <button
+              key={d}
+              className={`pill${days.includes(d) ? " on" : ""}`}
+              aria-pressed={days.includes(d)}
+              onClick={() => toggleDay(d)}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+        <div className="zoneRow">
+          <button className="pill" onClick={() => setDays(WEEKDAYS)}>
+            Weekdays
+          </button>
+          <button className="pill" onClick={() => setDays(EVERY_DAY)}>
+            Every day
+          </button>
+          <button className="pill" onClick={() => setDays([])}>
+            Once
+          </button>
+        </div>
+        <div className="zoneRow">
+          <button
+            className="pill on"
+            disabled={!valid}
+            onClick={() => {
+              add(time, label.trim(), days);
+              setLabel("");
+            }}
+          >
+            ＋ Add alarm
+          </button>
+        </div>
+      </Section>
+      <Section title="Your alarms">
+        {list.length === 0 ? (
+          <p className="cpHint">No alarms yet.</p>
+        ) : (
+          <div className="cpRemList">
+            {list.map((a) => (
+              <div className="cpRem" key={a.id}>
+                <Toggle
+                  on={a.on}
+                  onChange={() => toggle(a.id)}
+                  label={a.time}
+                  desc={`${a.label ? a.label + " · " : ""}${fmtDays(a.days)}`}
+                />
+                <button
+                  className="pill"
+                  aria-label={`Delete alarm ${a.time}`}
+                  onClick={() => remove(a.id)}
+                >
+                  ✕
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </Section>
+    </>
+  );
+}
+
 function SettingsTab({ s }: { s: SystemApi }) {
   const buttons: Record<string, ReactNode> = {
     pet: (
@@ -1331,20 +1427,18 @@ const TABS: (Tab | "divider")[] = [
     render: () => <RemindersTab />,
   },
   {
+    id: "alarms",
+    icon: "⏰",
+    label: "Alarms",
+    render: () => <AlarmsTab />,
+  },
+  {
     id: "settings",
     icon: "⚙️",
     label: "Settings",
     render: (p) => <SettingsTab s={p.system} />,
   },
   "divider",
-  {
-    id: "alarms",
-    icon: "⏰",
-    label: "Alarms",
-    render: () => (
-      <SoonTab title="Alarms" text="Wake-up calls and scheduled alerts." />
-    ),
-  },
 ];
 
 /** The control panel. It fills its own window, so the title bar, minimize, maximize, resize and close are the system's. */
