@@ -152,7 +152,10 @@ function createWindow() {
     skipTaskbar: true,
     resizable: false,
     hasShadow: false,
-    webPreferences: { preload: path.join(__dirname, "preload.cjs") },
+    webPreferences: {
+      preload: path.join(__dirname, "preload.cjs"),
+      autoplayPolicy: "no-user-gesture-required",
+    },
   });
   win.setAlwaysOnTop(true, "screen-saver");
   win.setIgnoreMouseEvents(true, { forward: true });
@@ -299,6 +302,7 @@ ipcMain.handle("pet-visible", () => !petHidden && !leaving);
 ipcMain.on("toggle-pet", togglePet);
 ipcMain.on("toggle-control", toggleControl);
 ipcMain.on("open-control", openControl);
+ipcMain.on("show-pet", () => showPet());
 
 // Relay messages between the pet window and the control panel window.
 ipcMain.on("bus", (e, msg) => {

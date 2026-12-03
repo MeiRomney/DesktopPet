@@ -96,6 +96,7 @@ declare global {
       petVisible(): Promise<boolean>;
       togglePet(): void;
       toggleControl(): void;
+      showPet(): void;
       workArea(): Promise<Rect>;
       trackWindows(on: boolean): void;
       openControl(): void;

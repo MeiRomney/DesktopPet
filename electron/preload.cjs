@@ -10,6 +10,7 @@ contextBridge.exposeInMainWorld("api", {
   petVisible: () => ipcRenderer.invoke("pet-visible"),
   togglePet: () => ipcRenderer.send("toggle-pet"),
   toggleControl: () => ipcRenderer.send("toggle-control"),
+  showPet: () => ipcRenderer.send("show-pet"),
   workArea: () => ipcRenderer.invoke("work-area"), // screen minus the taskbar
   trackWindows: (on) => ipcRenderer.send("track-windows", on), // follow the foreground window (Edges mode)
   openControl: () => ipcRenderer.send("open-control"),
