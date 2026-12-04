@@ -168,22 +168,25 @@ export default function App() {
 
   // Reminders: the pet waves, says it out loud (even when muted), and a system notification covers hidden/fullscreen cases.
   useReminderAlarm((r, late) => {
+    try {
+      new Notification("Reminder", { body: r.text });
+    } catch {
+      /* ignore */
+    }
+    if (ringingRef.current) return; // an alarm is ringing: notification only
     speech.showBubble(
       `⏰ ${r.text}${late ? " (you missed this one)" : ""}`,
       12000,
       true,
     );
-    try {
-      new Notification("Reminder", { body: r.text });
-    } catch {
-      /* notifications unavailable: the bubble still shows */
-    }
     if (!S.current.open && !dancing.current) playEmote("wiggle");
     else core.setPose("happy");
   });
 
   // Alarms: rings (sound + shaking pet + card) until you snooze or dismiss; gives up after 60 s.
   const [ringing, setRinging] = useState<Alarm | null>(null);
+  const ringingRef = useRef<Alarm | null>(null);
+  ringingRef.current = ringing;
   const beepTimer = useRef<number>();
   const ringEnd = useRef<number>();
   const snoozeTimer = useRef<number>();
