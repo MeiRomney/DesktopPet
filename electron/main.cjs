@@ -256,6 +256,8 @@ const sendPet = (action) => {
     win.webContents.send("bus", { type: "shortcut", action });
 };
 
+app.setAppUserModelId("com.jubilibi.app");
+
 app.whenReady().then(() => {
   createWindow();
   createControlWindow();
