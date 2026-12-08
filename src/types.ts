@@ -82,7 +82,8 @@ export type BusMsg =
   | { type: "petVisible"; on: boolean }
   | { type: "petVisible"; on: boolean }
   | { type: "pomo"; action: PomoAction }
-  | { type: "pomoTick"; state: PomoState };
+  | { type: "pomoTick"; state: PomoState }
+  | { type: "taskDone"; left: number };
 
 declare global {
   interface Window {
