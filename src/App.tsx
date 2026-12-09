@@ -30,6 +30,7 @@ import { useAlarmClock } from "./hooks/useAlarms";
 import { AlarmCard } from "./components/AlarmCard";
 import { beep } from "./beep";
 import type { Alarm } from "./alarms";
+import { nagLine, useTaskNag } from "./hooks/useTasks";
 
 const PANEL_W = 236; // width of the small pet menu
 
@@ -86,6 +87,7 @@ export default function App() {
     else if (m.type === "danceStop") stopDance();
     else if (m.type === "shortcut") runShortcut(m.action);
     else if (m.type === "pomo") pomo.command(m.action);
+    else if (m.type === "taskDone") cheerTask(m.left);
     else if (m.type === "drawZone") {
       core.hovering.current = false;
       setOpen(false);
@@ -235,6 +237,34 @@ export default function App() {
   };
 
   useAlarmClock(ring);
+
+  // To-do list: cheers when you tick a task off, and nags now and then about open ones.
+  const cheerTask = (left: number) => {
+    if (core.busy.current || S.current.open) return;
+    if (left === 0) {
+      speech.showBubble("Everything done! You are unstoppable.", 5000);
+      playEmote("pump");
+    } else {
+      core.setPose("happy");
+      window.setTimeout(() => core.setPose("neutral"), 1800);
+      speech.showBubble(
+        left === 1 ? "One left. You've got this!" : "Nice! Checked off.",
+        3500,
+      );
+    }
+  };
+
+  useTaskNag((t) => {
+    if (
+      core.busy.current ||
+      S.current.open ||
+      core.drag.current ||
+      core.objDrag.current ||
+      core.hovering.current
+    )
+      return;
+    speech.showBubble(nagLine(t.text), 6000);
+  });
 
   const homePos = useRef<{ x: number; y: number } | null>(null);
 
