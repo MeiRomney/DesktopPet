@@ -37,6 +37,7 @@ import { useReminders } from "../hooks/useReminders";
 import type { Repeat } from "../reminders";
 import { useAlarms } from "../hooks/useAlarms";
 import { DAY_ORDER, EVERY_DAY, WEEKDAYS, fmtDays } from "../alarms";
+import { useTasks } from "../hooks/useTasks";
 
 type Zone = ReturnType<typeof useZone>;
 type Dance = ReturnType<typeof useDanceSettings>;
@@ -1156,6 +1157,89 @@ function AlarmsTab() {
   );
 }
 
+function TasksTab() {
+  const { list, add, toggle, remove, clearDone, nag, toggleNag } = useTasks();
+  const [text, setText] = useState("");
+  const open = list.filter((t) => !t.done);
+  const done = list.filter((t) => t.done);
+  const submit = () => {
+    const t = text.trim();
+    if (!t) return;
+    add(t);
+    setText("");
+  };
+  const onToggle = (id: number) => {
+    const left = toggle(id);
+    if (left !== null) window.api.bus.send({ type: "taskDone", left });
+  };
+  return (
+    <>
+      <Section title="Add a task">
+        <div className="chat">
+          <input
+            className="cpInput"
+            value={text}
+            maxLength={120}
+            placeholder="What needs doing?"
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && submit()}
+          />
+          <button className="pill on" disabled={!text.trim()} onClick={submit}>
+            Add
+          </button>
+        </div>
+      </Section>
+      <Section
+        title="To do"
+        hint={list.length ? `${done.length} of ${list.length} done` : undefined}
+      >
+        {list.length === 0 ? (
+          <p className="cpHint">Nothing here yet. Add your first task above.</p>
+        ) : (
+          <div className="cpRemList">
+            {[...open, ...done].map((t) => (
+              <div className={`cpTask${t.done ? " done" : ""}`} key={t.id}>
+                <button
+                  className={`cpCheck${t.done ? " on" : ""}`}
+                  role="checkbox"
+                  aria-checked={t.done}
+                  aria-label={t.text}
+                  onClick={() => onToggle(t.id)}
+                >
+                  {t.done ? "✓" : ""}
+                </button>
+                <span>{t.text}</span>
+                <button
+                  className="pill"
+                  aria-label={`Delete task: ${t.text}`}
+                  onClick={() => remove(t.id)}
+                >
+                  ✕
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+        {done.length > 0 && (
+          <div className="zoneRow">
+            <button className="pill" onClick={clearDone}>
+              Clear completed
+            </button>
+          </div>
+        )}
+      </Section>
+      <Section title="Nagging">
+        <Toggle
+          on={nag}
+          onChange={toggleNag}
+          label="Let the pet nag me"
+          desc="Every 20-40 minutes it mentions a task you haven't finished. Muting the pet silences this too."
+        />
+      </Section>
+    </>
+  );
+}
+
 function SettingsTab({ s }: { s: SystemApi }) {
   const buttons: Record<string, ReactNode> = {
     pet: (
@@ -1419,6 +1503,12 @@ const TABS: (Tab | "divider")[] = [
     icon: "🍅",
     label: "Pomodoro",
     render: (p) => <PomodoroTab p={p.pomo} />,
+  },
+  {
+    id: "tasks",
+    icon: "✅",
+    label: "Tasks",
+    render: () => <TasksTab />,
   },
   {
     id: "reminders",
