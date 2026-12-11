@@ -488,3 +488,42 @@ html.ctrlWin,
   font-size: 12px;
   color: #5b5b66;
 }
+
+.cpTask {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 6px 8px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  font-size: 13px;
+}
+.cpTask span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cpTask.done span {
+  text-decoration: line-through;
+  color: #7a7a85;
+}
+.cpCheck {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 2px solid var(--ink);
+  border-radius: 7px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+.cpCheck.on {
+  background: var(--lilac);
+}
+.cpCheck:focus-visible {
+  outline: 2px solid var(--lilac);
+  outline-offset: 2px;
+}
