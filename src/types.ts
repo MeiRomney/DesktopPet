@@ -120,6 +120,7 @@ declare global {
         test(): Promise<{ ok: boolean; says?: string; error?: string }>;
         onProgress(cb: (p: AiPullProgress) => void): () => void;
       };
+      idleTime(): Promise<number>;
     };
   }
 }

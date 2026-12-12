@@ -40,5 +40,6 @@ contextBridge.exposeInMainWorld("api", {
       ipcRenderer.on("ai-progress", h);
       return () => ipcRenderer.removeListener("ai-progress", h);
     },
+    idleTime: () => ipcRenderer.invoke("idle-time"),
   },
 });

@@ -13,6 +13,18 @@ const path = require("path");
 const fs = require("fs");
 const { createTracker } = require("./windows.cjs");
 const ai = require("./ai.cjs");
+const {
+  app,
+  BrowserWindow,
+  Tray,
+  Menu,
+  screen,
+  ipcMain,
+  globalShortcut,
+  nativeImage,
+  desktopCapturer,
+  powerMonitor,
+} = require("electron");
 
 const POSES = ["neutral", "happy", "scared", "angry", "sad", "shocked"];
 let win, ctrl, tray, tracker;
@@ -361,6 +373,7 @@ ipcMain.handle("ai:test", async () => {
     return { ok: false, error: ai.describeError(err) };
   }
 });
+ipcMain.handle("idle-time", () => powerMonitor.getSystemIdleTime()); // seconds since the last keyboard/mouse input
 app.on("will-quit", () => {
   globalShortcut.unregisterAll();
   if (tracker) tracker.stop();
