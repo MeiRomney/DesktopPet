@@ -31,6 +31,7 @@ import { AlarmCard } from "./components/AlarmCard";
 import { beep } from "./beep";
 import type { Alarm } from "./alarms";
 import { nagLine, useTaskNag } from "./hooks/useTasks";
+import { useSleepWatcher } from "./hooks/useSleepWatcher";
 
 const PANEL_W = 236; // width of the small pet menu
 
@@ -176,6 +177,7 @@ export default function App() {
       /* ignore */
     }
     if (ringingRef.current) return; // an alarm is ringing: notification only
+    wake(false, false);
     speech.showBubble(
       `⏰ ${r.text}${late ? " (you missed this one)" : ""}`,
       12000,
@@ -215,6 +217,7 @@ export default function App() {
       window.api.showPet(); // hidden or auto-hidden by a fullscreen app: bring it back first
       await new Promise((r) => window.setTimeout(r, 1300));
     }
+    wake(false, false);
     stopDance();
     freezePet();
     setRinging(a);
@@ -256,6 +259,7 @@ export default function App() {
 
   useTaskNag((t) => {
     if (
+      sleepingRef.current ||
       core.busy.current ||
       S.current.open ||
       core.drag.current ||
@@ -264,6 +268,49 @@ export default function App() {
     )
       return;
     speech.showBubble(nagLine(t.text), 6000);
+  });
+
+  // Sleep mode: after a while with no keyboard or mouse input the pet dozes off, and any input wakes it.
+  const [sleeping, setSleeping] = useState(false);
+  const sleepingRef = useRef(false);
+  const WAKE_LINES = [
+    "Oh! You're back.",
+    "Huh? I wasn't sleeping.",
+    "Mmm... hi.",
+    "Five more minutes...",
+  ];
+
+  /** greet: shows a little wake-up line. release: lets the pet wander again (alarms and reminders pass false because they take over `busy` themselves). */
+  const wake = (greet: boolean, release = true) => {
+    if (!sleepingRef.current) return;
+    sleepingRef.current = false;
+    setSleeping(false);
+    if (release) core.busy.current = false;
+    if (greet) {
+      core.setPose("happy");
+      window.setTimeout(() => core.setPose("neutral"), 1500);
+      speech.showBubble(
+        WAKE_LINES[Math.floor(Math.random() * WAKE_LINES.length)],
+        3500,
+      );
+    }
+  };
+
+  useSleepWatcher({
+    isSleeping: () => sleepingRef.current,
+    canSleep: () =>
+      !core.busy.current &&
+      !S.current.open &&
+      !core.drag.current &&
+      !core.objDrag.current &&
+      !core.hovering.current,
+    onSleep: () => {
+      freezePet(); // stops any walk where the pet visually is, pauses wandering and chatter, closes the menu
+      core.setPose("neutral");
+      sleepingRef.current = true;
+      setSleeping(true);
+    },
+    onWake: () => wake(true),
   });
 
   const homePos = useRef<{ x: number; y: number } | null>(null);
@@ -510,8 +557,11 @@ export default function App() {
           side={pos.x > 230 ? "left" : "right"}
         />
         <div
-          className={`pet ${shownPose}${stride ? " walking" : ""}${emote ? ` emote emote-${emote}` : ""}${acting ? ` act act-${acting.def.id}` : ""}`}
-          onMouseDown={act.down}
+          className={`pet ${shownPose}${stride ? " walking" : ""}${emote ? ` emote emote-${emote}` : ""}${acting ? ` act act-${acting.def.id}` : ""}${sleeping && !emote && !acting && !ringing ? " sleeping" : ""}`}
+          onMouseDown={(e) => {
+            wake(false);
+            act.down(e);
+          }}
           onAnimationIteration={(e) => {
             if (e.animationName.startsWith("step") && S.current.moveMs === 0)
               setStride(false);
@@ -530,6 +580,13 @@ export default function App() {
           </div>
         </div>
         {acting && <ToyActProps act={acting.def} emoji={acting.emoji} />}
+        {sleeping && !emote && !acting && !ringing && (
+          <div className="zzz" aria-hidden>
+            <span>z</span>
+            <span>z</span>
+            <span>Z</span>
+          </div>
+        )}
         {open && (
           <PetMenu
             panelRef={panelEl}
